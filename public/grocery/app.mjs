@@ -45,6 +45,7 @@ const matching = rows => rows.filter(({item}) => ui.category === null || item.ca
 const icon = path => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
 const cart = icon('<path d="M5 8h14l-1.5 10h-11zM8 8l4-6 4 6"/><path d="M9 13h6m-3-3v6"/>');
 const purchased = icon('<path d="m5 12 5 5L19 8"/>');
+const calendar = icon('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2"/>');
 const pencil = icon('<path d="m15 5 4 4M5 19l4-.8L20 7l-4-4L5 14z"/>');
 const up = icon('<path d="M12 19V5m-5 5 5-5 5 5"/>');
 const down = icon('<path d="M12 5v14m-5-5 5 5 5-5"/>');
@@ -119,6 +120,7 @@ function rowMarkup(entry, index, group) {
       <div class="grocery-tools">
         ${ui.reorder ? move(-1, index === 0, up) + move(1, index === group.length - 1, down) : `
         ${ui.view === 'buy' ? `<button type="button" class="homes-icon-btn grocery-tool grocery-complete" data-purchased="${id}" data-grocery-focus="purchase:${id}" aria-label="「${name}」を購入済みにする" title="購入済み">${purchased}</button>` : ''}
+        <button type="button" class="homes-icon-btn grocery-tool grocery-expiry" data-expiry-id="${id}" data-grocery-focus="expiry:${id}" data-tracked="${entry.expiryEnabled}" aria-label="「${name}」の賞味・消費期限を設定" aria-haspopup="dialog" aria-controls="expiry-dialog" title="賞味・消費期限">${calendar}<span>期限</span></button>
         <button type="button" class="homes-icon-btn grocery-tool grocery-buy" data-buy-id="${id}" data-grocery-focus="buy:${id}" aria-pressed="${entry.buyChecked}" aria-label="「${name}」を買う" title="買う">${cart}</button>
         <button type="button" class="homes-icon-btn grocery-tool" data-edit-id="${id}" data-grocery-focus="edit:${id}" aria-label="「${name}」を編集" title="編集">${pencil}</button>`}
       </div>
@@ -207,7 +209,57 @@ $('#delete-item').addEventListener('click', () => {
     save('元に戻しました');
   });
 });
-wireDialogs(d => d === dialog && values() !== initial);
+const expiryDialog = $('#expiry-dialog'), expiryForm = $('#quick-expiry-form');
+const quickExpiry = expiryForm.elements, expiryError = $('#expiry-error');
+let expiryId = '', initialExpiry = '';
+const expiryValues = () => JSON.stringify([quickExpiry.expiryKind.value, quickExpiry.expiryDate.value]);
+function openExpiry(entry) {
+  if (!entry || !editable()) return;
+  expiryId = entry.item.id;
+  $('#expiry-item-name').textContent = entry.item.name;
+  quickExpiry.expiryKind.value = entry.expiryKind;
+  quickExpiry.expiryDate.value = entry.item.expiryDate ?? '';
+  expiryError.hidden = true;
+  $('#expiry-off').hidden = !entry.expiryEnabled;
+  initialExpiry = expiryValues();
+  openDialog(expiryDialog);
+  quickExpiry.expiryDate.focus({ preventScroll: true });
+}
+function closeExpiry() {
+  initialExpiry = expiryValues();
+  // Restore focus before render replaces the list, so it can remap the opener.
+  expiryDialog.close();
+  const opener = [...list.querySelectorAll('[data-expiry-id]')].find(el => el.dataset.expiryId === expiryId);
+  opener?.focus({ preventScroll: true });
+}
+expiryForm.addEventListener('submit', event => {
+  event.preventDefault();
+  if (!editable()) return;
+  const entry = byId(expiryId);
+  if (!entry) return;
+  if (!quickExpiry.expiryDate.value || !quickExpiry.expiryDate.validity.valid) {
+    expiryError.textContent = '期限日を入力してください';
+    expiryError.hidden = false;
+    quickExpiry.expiryDate.focus();
+    return;
+  }
+  if (entry.expiryEnabled && entry.expiryKind === quickExpiry.expiryKind.value &&
+      entry.item.expiryDate === quickExpiry.expiryDate.value) { closeExpiry(); return; }
+  Object.assign(entry.item, { expiryEnabled: true,
+    expiryKind: quickExpiry.expiryKind.value, expiryDate: quickExpiry.expiryDate.value });
+  closeExpiry();
+  save('期限を保存しました');
+});
+quickExpiry.expiryDate.addEventListener('input', () => { expiryError.hidden = true; });
+$('#expiry-off').addEventListener('click', () => {
+  if (!editable()) return;
+  const entry = byId(expiryId);
+  if (!entry?.expiryEnabled) return;
+  entry.item.expiryEnabled = false;
+  closeExpiry();
+  save('期限の表示をオフにしました');
+});
+wireDialogs(d => (d === dialog && values() !== initial) || (d === expiryDialog && expiryValues() !== initialExpiry));
 
 const categories = categoryManager({
   dialog: $('#category-dialog'), get: () => state.categories, twoWayOrder: true,
@@ -250,6 +302,7 @@ list.addEventListener('click', event => {
     const entry = byId(button.dataset.stockId);
     if (entry) { entry.item.inStock = !entry.inStock; save(); }
   } else if ('buyId' in button.dataset) toggleBuy(button.dataset.buyId);
+  else if ('expiryId' in button.dataset) openExpiry(byId(button.dataset.expiryId));
   else if ('purchased' in button.dataset) markBought(button.dataset.purchased);
   else if ('editId' in button.dataset) openEditor(byId(button.dataset.editId));
   else if ('move' in button.dataset && ui.reorder) {

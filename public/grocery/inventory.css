@@ -43,6 +43,8 @@
 .grocery-row[data-stock="true"] .grocery-state { color: var(--works-accent-strong); border-color: currentColor; background: var(--works-accent-soft); }
 .grocery-tools { display: flex; flex: 0 0 auto; gap: 1px; padding-inline-end: .28rem; }
 .grocery-tool.homes-icon-btn { width: 44px; height: 44px; }
+.grocery-expiry.homes-icon-btn { display: grid; place-content: center; justify-items: center; gap: 1px; font-size: .6rem; line-height: 1; }
+.grocery-expiry[data-tracked="true"] { color: var(--works-accent-strong); background: var(--works-accent-soft); }
 .grocery-buy[aria-pressed="true"], .grocery-complete { color: var(--works-accent-strong); background: var(--works-accent-soft); }
 .grocery-date { font-size: .78rem; color: var(--works-ink-2); }
 .grocery-date .homes-due { display: inline; margin-inline-start: .2rem; white-space: normal; }
