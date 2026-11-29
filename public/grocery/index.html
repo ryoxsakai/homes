@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="/shared/works-dialogs.css?v=fb98327c">
   <link rel="stylesheet" href="/shared/homes-theme.css?v=menu-unified-1">
   <link rel="stylesheet" href="/shared/homes-app.css?v=menu-unified-1">
-  <link rel="stylesheet" href="/grocery/inventory.css?v=1">
+  <link rel="stylesheet" href="/grocery/inventory.css?v=2">
 </head>
 <body class="homes-page grocery-page">
   <header class="page-header works-header">
@@ -115,6 +115,30 @@
     </form>
   </dialog>
 
+  <!-- 一覧から期限だけを編集 -->
+  <dialog id="expiry-dialog" class="homes-dialog" aria-labelledby="expiry-title">
+    <form id="quick-expiry-form" method="dialog" novalidate>
+      <div class="homes-dialog-head">
+        <h3 id="expiry-title">賞味・消費期限</h3>
+        <button class="homes-icon-btn" type="button" data-close aria-label="閉じる">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="homes-dialog-body grocery-form-date">
+        <p id="expiry-item-name" class="homes-summary"></p>
+        <label class="homes-field"><span>期限の種類</span><select name="expiryKind"><option value="best-before">賞味期限</option><option value="use-by">消費期限</option></select></label>
+        <label class="homes-field"><span>期限日</span><input name="expiryDate" type="date" required></label>
+        <p id="expiry-error" class="homes-hint" role="alert" hidden></p>
+      </div>
+      <div class="homes-dialog-foot">
+        <button id="expiry-off" class="homes-btn homes-btn-quiet" type="button">設定をオフ</button>
+        <span class="homes-spacer"></span>
+        <button class="homes-btn" type="button" data-close>キャンセル</button>
+        <button class="homes-btn homes-btn-primary" type="submit">保存</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- カテゴリ -->
   <dialog id="category-dialog" class="homes-dialog" aria-labelledby="category-title">
     <div class="homes-dialog-head">
@@ -134,6 +158,6 @@
 
   <div id="toast" class="homes-toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="/shared/service-entry.mjs?v=6" data-service-app="/grocery/app.mjs?v=3"></script>
+  <script type="module" src="/shared/service-entry.mjs?v=6" data-service-app="/grocery/app.mjs?v=4"></script>
 </body>
 </html>
