@@ -1,5 +1,5 @@
 import { watchAuth, signOutUser } from '../shared/auth.js?v=14';
-import { $, esc, today, daysBetween, shortDay, dueLabel, toast,
+import { $, esc, today, daysBetween, shortDay, longDay, dueLabel, toast,
   createDocument, openDialog, wireDialogs, categoryManager, categoryOptions } from '../shared/homes-doc.mjs?v=2';
 import { readGrocery, groceryItems, moveItem, swipeStep, shouldToggleBuy } from './model.mjs?v=1';
 
@@ -104,6 +104,8 @@ function rowMarkup(entry, index, group) {
   const id = esc(item.id);
   const name = esc(item.name);
   const due = entry.expiryEnabled && item.expiryDate ? dueLabel(daysBetween(today(), item.expiryDate)) : null;
+  const expiryAction = `data-expiry-id="${id}" data-grocery-focus="expiry:${id}" aria-haspopup="dialog" aria-controls="expiry-dialog"`;
+  const expiryText = due ? `<span>${expiryName(entry)} <time datetime="${esc(item.expiryDate)}">${shortDay(item.expiryDate)}</time></span> <span class="homes-due" data-state="${due.state}">${due.text}</span>` : '';
   const meta = item.purchasedDate ? `${shortDay(item.purchasedDate)}に購入${item.purchasedBy ? `（${esc(item.purchasedBy)}）` : ''}` : '';
   const move = (direction, off, glyph) => `<button type="button" class="homes-icon-btn grocery-tool" data-move="${direction}" data-id="${id}" data-grocery-focus="move:${direction}:${id}" aria-label="「${name}」を${direction < 0 ? '上' : '下'}へ" ${off ? 'disabled' : ''}>${glyph}</button>`;
   return `<li class="grocery-item" data-item-id="${id}">
@@ -113,17 +115,20 @@ function rowMarkup(entry, index, group) {
         <span class="grocery-state">${orderLabel(entry)}</span>
         <span class="grocery-copy">
           <span class="homes-row-title">${name}</span>
-          ${due ? `<span class="grocery-date"> ${expiryName(entry)} ${shortDay(item.expiryDate)} <span class="homes-due" data-state="${due.state}">${due.text}</span></span>` : ''}
           ${meta ? `<span class="homes-row-meta">${meta}</span>` : ''}
         </span>
       </button>
       <div class="grocery-tools">
         ${ui.reorder ? move(-1, index === 0, up) + move(1, index === group.length - 1, down) : `
         ${ui.view === 'buy' ? `<button type="button" class="homes-icon-btn grocery-tool grocery-complete" data-purchased="${id}" data-grocery-focus="purchase:${id}" aria-label="「${name}」を購入済みにする" title="購入済み">${purchased}</button>` : ''}
-        <button type="button" class="homes-icon-btn grocery-tool grocery-expiry" data-expiry-id="${id}" data-grocery-focus="expiry:${id}" data-tracked="${entry.expiryEnabled}" aria-label="「${name}」の賞味・消費期限を設定" aria-haspopup="dialog" aria-controls="expiry-dialog" title="賞味・消費期限">${calendar}<span>期限</span></button>
+        ${due ? '' : `<button type="button" class="homes-icon-btn grocery-tool grocery-expiry" ${expiryAction} data-tracked="${entry.expiryEnabled}" aria-label="「${name}」の賞味・消費期限を設定" title="賞味・消費期限">${calendar}<span>期限</span></button>`}
         <button type="button" class="homes-icon-btn grocery-tool grocery-buy" data-buy-id="${id}" data-grocery-focus="buy:${id}" aria-pressed="${entry.buyChecked}" aria-label="「${name}」を買う" title="買う">${cart}</button>
         <button type="button" class="homes-icon-btn grocery-tool" data-edit-id="${id}" data-grocery-focus="edit:${id}" aria-label="「${name}」を編集" title="編集">${pencil}</button>`}
       </div>
+      ${due ? ui.reorder
+        ? `<span class="grocery-date">${expiryText}</span>`
+        : `<button type="button" class="grocery-date grocery-date-action" ${expiryAction} aria-label="「${name}」の${expiryName(entry)} ${longDay(item.expiryDate)}、${due.text}。期限を編集">${calendar}${expiryText}</button>`
+        : ''}
     </div>
   </li>`;
 }
