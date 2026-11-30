@@ -16,7 +16,7 @@
 .grocery-item { display: grid; position: relative; isolation: isolate; overflow: hidden; }
 .grocery-item + .grocery-item { border-top: 1px solid var(--works-line); }
 .grocery-row {
-  display: flex; align-items: center; position: relative; min-width: 0;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; position: relative; min-width: 0;
   background: var(--works-surface); transform: translateX(var(--grocery-offset, 0px));
   transition: transform .16s ease-out;
 }
@@ -46,8 +46,17 @@
 .grocery-expiry.homes-icon-btn { display: grid; place-content: center; justify-items: center; gap: 1px; font-size: .6rem; line-height: 1; }
 .grocery-expiry[data-tracked="true"] { color: var(--works-accent-strong); background: var(--works-accent-soft); }
 .grocery-buy[aria-pressed="true"], .grocery-complete { color: var(--works-accent-strong); background: var(--works-accent-soft); }
-.grocery-date { font-size: .78rem; color: var(--works-ink-2); }
-.grocery-date .homes-due { display: inline; margin-inline-start: .2rem; white-space: normal; }
+.grocery-date {
+  grid-column: 1 / -1; justify-self: start; display: flex; flex-wrap: wrap; align-items: center;
+  gap: .25rem .4rem; min-width: 0; max-width: calc(100% - .9rem); margin: 0 .45rem .25rem;
+  padding: .2rem .45rem; font: inherit; font-size: .78rem; color: var(--works-ink-2);
+}
+.grocery-date-action {
+  min-height: 44px; min-width: 44px; text-align: start; cursor: pointer;
+  border: 1px solid var(--works-line); border-radius: .5rem; background: var(--works-accent-soft);
+}
+.grocery-date-action svg { flex: 0 0 auto; width: 15px; }
+.grocery-date .homes-due { white-space: normal; }
 .grocery-form-switches { display: grid; }
 .grocery-switch { display: flex; align-items: center; gap: .65rem; min-height: 44px; cursor: pointer; }
 .grocery-switch input[type="checkbox"] {

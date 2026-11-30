@@ -62,6 +62,22 @@ try {
   assert.equal(await buy('tomato').getAttribute('aria-pressed'), 'true');
   assert.equal(await stock('milk').getAttribute('aria-pressed'), 'true');
   assert.match(await itemRow('milk').innerText(), /賞味期限/);
+  const quick = f.getByRole('dialog', { name:'賞味・消費期限' });
+  const date = quick.locator('input[name="expiryDate"]');
+  const expiryKind = quick.locator('select[name="expiryKind"]');
+  const closeQuick = async () => {
+    await quick.getByRole('button', {name:'キャンセル', exact:true}).click();
+    await quick.waitFor({state:'hidden'});
+  };
+  await itemRow('milk').getByRole('button', {name:/牛乳.*賞味期限 2026\/11\/30/}).waitFor();
+  await tap('[data-item-id="milk"] .grocery-date time');
+  await quick.waitFor();
+  assert.equal(await date.inputValue(), '2026-11-30');
+  assert.equal(await expiryKind.inputValue(), 'best-before');
+  await closeQuick();
+  assert.equal(requests.length, 0, 'tapping the rendered date does not save anything');
+  assert.equal(await stock('milk').getAttribute('aria-pressed'), 'true');
+  assert.equal(await buy('milk').getAttribute('aria-pressed'), 'false');
   await tap('[data-stock-id="tomato"]'); await saved();
   assert.equal(data.toBuy.find(i => i.id === 'tomato').inStock, true);
   assert.equal(await buy('tomato').getAttribute('aria-pressed'), 'true', 'tap leaves buy check');
@@ -90,8 +106,6 @@ try {
   await buy('tomato').press('Space'); await saved();
   assert.equal(await buy('tomato').getAttribute('aria-pressed'), 'false');
   // A separate tap opens only the expiry editor, even on an untracked item.
-  const quick = f.getByRole('dialog', { name:'賞味・消費期限' });
-  const date = quick.locator('input[name="expiryDate"]');
   const expires = itemRow('tomato').locator('[data-expiry-id]');
   writes = requests.length;
   await tap('[data-expiry-id="tomato"]');
@@ -117,6 +131,22 @@ try {
   assert.deepEqual([tomato.expiryDate, tomato.expiryKind, tomato.expiryEnabled, tomato.inStock, tomato.buyChecked],
     ['2026-12-02', 'use-by', true, true, false]);
   assert.match(await itemRow('tomato').innerText(), /消費期限/);
+  await tap('[data-buy-id="tomato"]'); await saved();
+  await click('[data-view="buy"]');
+  writes = requests.length;
+  const rowBox = await itemRow('tomato').boundingBox(), dateBox = await expires.boundingBox();
+  assert.ok(dateBox.width >= 44 && dateBox.height >= 44 && dateBox.x >= rowBox.x &&
+    dateBox.x + dateBox.width <= rowBox.x + rowBox.width, 'buy view date action fits 320px and is at least 44px');
+  await tap('[data-item-id="tomato"] .grocery-date .homes-due');
+  await quick.waitFor();
+  assert.equal(await date.inputValue(), '2026-12-02');
+  assert.equal(await expiryKind.inputValue(), 'use-by');
+  await closeQuick();
+  assert.equal(requests.length, writes, 'countdown tap in buying view only opens the editor');
+  assert.equal(await stock('tomato').getAttribute('aria-pressed'), 'true');
+  assert.equal(await buy('tomato').getAttribute('aria-pressed'), 'true');
+  await tap('[data-buy-id="tomato"]'); await saved();
+  await click('[data-view="inventory"]');
   await tap('[data-expiry-id="tomato"]');
   await quick.getByRole('button', {name:'設定をオフ', exact:true}).click(); await saved();
   assert.equal(data.toBuy.find(i => i.id === 'tomato').expiryDate, '2026-12-02');
